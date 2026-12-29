@@ -1,0 +1,41 @@
+# Dependencies (backend + frontend)
+node_modules/
+**/node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build outputs (Backend dist + Frontend Next.js)
+dist/
+build/
+out/
+.next/
+**/dist/
+**/build/
+**/out/
+**/.next/
+
+# Next.js / TypeScript generated files
+next-env.d.ts
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# macOS & Editor files
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+
+# Optional: testing / coverage
+coverage/

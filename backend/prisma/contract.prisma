@@ -1,0 +1,110 @@
+
+// use prisma-8
+
+capabilities {
+  +postgres15
+  +postgresDriver
+}
+
+model User {
+  id        Uuid     @id @onCreate(uuid())
+  name      String
+  email     String   @unique
+  password  String?
+  avatar    String?
+  createdAt DateTime @default(now())
+
+  ownedWorkspaces Workspace[]       @relation("WorkspaceOwner")
+  memberships     WorkspaceMember[]
+  createdProjects Project[]         @relation("ProjectCreator")
+  assignedTasks   Task[]             @relation("TaskAssignee")
+  createdTasks    Task[]             @relation("TaskCreator")
+  comments        Comment[]
+
+  @@map("users")
+}
+
+model Workspace {
+  id        Uuid     @id @onCreate(uuid())
+  name      String
+  slug      String   @unique
+  ownerId   Uuid
+  createdAt DateTime @default(now())
+
+  owner    User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
+  members  WorkspaceMember[]
+  projects Project[]
+
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          Uuid     @id @onCreate(uuid())
+  userId      Uuid
+  workspaceId Uuid
+  role        String   @default("MEMBER")
+  joinedAt    DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id])
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@unique([userId, workspaceId])
+  @@map("workspace_members")
+}
+
+model Project {
+  id          Uuid     @id @onCreate(uuid())
+  name        String
+  description String?
+  status      String   @default("ACTIVE")
+  startDate   DateTime?
+  dueDate     DateTime?
+  workspaceId Uuid
+  createdById Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @onUpdate(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+  creator   User      @relation("ProjectCreator", fields: [createdById], references: [id])
+  tasks     Task[]
+
+  @@index([workspaceId])
+  @@map("projects")
+}
+
+model Task {
+  id          Uuid     @id @onCreate(uuid())
+  title       String
+  description String?
+  status      String   @default("TODO")
+  priority    String   @default("MEDIUM")
+  dueDate     DateTime?
+  projectId   Uuid
+  assigneeId  Uuid?
+  createdById Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @onUpdate(now())
+
+  project  Project  @relation(fields: [projectId], references: [id])
+  assignee User?    @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator  User     @relation("TaskCreator", fields: [createdById], references: [id])
+  comments Comment[]
+
+  @@index([projectId])
+  @@index([assigneeId])
+  @@map("tasks")
+}
+
+model Comment {
+  id        Uuid     @id @onCreate(uuid())
+  content   String
+  taskId    Uuid
+  authorId  Uuid
+  createdAt DateTime @default(now())
+
+  task   Task @relation(fields: [taskId], references: [id])
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([taskId])
+  @@map("comments")
+}

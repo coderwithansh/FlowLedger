@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3cbc1561695bb74f72e2e6af318df94e2e5c56df08b8b7abb95bced7aa394aba'>;
+  StorageHashBase<'44d1799ae785c1c58a686d023d222a074dbb3bf2a3c45b6e14991755f62b4c65'>;
 export type ExecutionHash =
-  ExecutionHashBase<'cdb2be369ca3428eb321f9823de7ad26aa6789527489768ede02fc31bf732969'>;
+  ExecutionHashBase<'7aa2dc901fcf7e0ceb9d7ef8995dc945a38d2a805a2c53620d5c325f87e8953c'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -324,6 +324,19 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
+  export type public_ActivityLog = {
+    action: FieldOutputTypes['public']['ActivityLog']['action'];
+    actorId: FieldOutputTypes['public']['ActivityLog']['actorId'];
+    createdAt: FieldOutputTypes['public']['ActivityLog']['createdAt'];
+    description: FieldOutputTypes['public']['ActivityLog']['description'];
+    entityId: FieldOutputTypes['public']['ActivityLog']['entityId'];
+    entityType: FieldOutputTypes['public']['ActivityLog']['entityType'];
+    id: FieldOutputTypes['public']['ActivityLog']['id'];
+    workspaceId: FieldOutputTypes['public']['ActivityLog']['workspaceId'];
+    actor: public_User;
+    workspace: public_Workspace;
+    readonly [RelationKeys]?: 'actor' | 'workspace';
+  };
   export type public_Comment = {
     authorId: FieldOutputTypes['public']['Comment']['authorId'];
     content: FieldOutputTypes['public']['Comment']['content'];
@@ -375,6 +388,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     name: FieldOutputTypes['public']['User']['name'];
     password: FieldOutputTypes['public']['User']['password'];
+    activityLogs: public_ActivityLog[];
     assignedTasks: public_Task[];
     comments: public_Comment[];
     createdProjects: public_Project[];
@@ -382,6 +396,7 @@ export namespace Models {
     memberships: public_WorkspaceMember[];
     ownedWorkspaces: public_Workspace[];
     readonly [RelationKeys]?:
+      | 'activityLogs'
       | 'assignedTasks'
       | 'comments'
       | 'createdProjects'
@@ -395,10 +410,11 @@ export namespace Models {
     name: FieldOutputTypes['public']['Workspace']['name'];
     ownerId: FieldOutputTypes['public']['Workspace']['ownerId'];
     slug: FieldOutputTypes['public']['Workspace']['slug'];
+    activityLogs: public_ActivityLog[];
     members: public_WorkspaceMember[];
     owner: public_User;
     projects: public_Project[];
-    readonly [RelationKeys]?: 'members' | 'owner' | 'projects';
+    readonly [RelationKeys]?: 'activityLogs' | 'members' | 'owner' | 'projects';
   };
   export type public_WorkspaceMember = {
     id: FieldOutputTypes['public']['WorkspaceMember']['id'];
@@ -414,6 +430,7 @@ export namespace Models {
 
 export declare const models: {
   public: {
+    ActivityLog: Models.public_ActivityLog;
     Comment: Models.public_Comment;
     Project: Models.public_Project;
     Task: Models.public_Task;
@@ -441,6 +458,114 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
+            readonly activity_logs: {
+              columns: {
+                readonly action: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly actorId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly description: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly entityId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly entityType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly workspaceId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'activity_logs_actorId_idx_a58f6b4b';
+                  readonly prefix: 'activity_logs_actorId_idx';
+                  readonly columns: readonly ['actorId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'activity_logs_createdAt_idx_9575dbd7';
+                  readonly prefix: 'activity_logs_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'activity_logs_entityType_entityId_idx_ea0fa809';
+                  readonly prefix: 'activity_logs_entityType_entityId_idx';
+                  readonly columns: readonly ['entityType', 'entityId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'activity_logs_workspaceId_idx_ba65f874';
+                  readonly prefix: 'activity_logs_workspaceId_idx';
+                  readonly columns: readonly ['workspaceId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'activity_logs';
+                    readonly columns: readonly ['actorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'activity_logs';
+                    readonly columns: readonly ['workspaceId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'workspaces';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly comments: {
               columns: {
                 readonly authorId: {
@@ -977,6 +1102,10 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
+    readonly activity_logs: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ActivityLog';
+    };
     readonly comments: { readonly namespace: 'public' & NamespaceId; readonly model: 'Comment' };
     readonly projects: { readonly namespace: 'public' & NamespaceId; readonly model: 'Project' };
     readonly tasks: { readonly namespace: 'public' & NamespaceId; readonly model: 'Task' };
@@ -994,6 +1123,83 @@ type ContractBase = Omit<
     readonly namespaces: {
       readonly public: {
         readonly models: {
+          readonly ActivityLog: {
+            readonly fields: {
+              readonly action: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly actorId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly description: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly entityId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly entityType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly workspaceId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly actor: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['actorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly workspace: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Workspace';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['workspaceId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'activity_logs';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly action: { readonly column: 'action' };
+                readonly actorId: { readonly column: 'actorId' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly description: { readonly column: 'description' };
+                readonly entityId: { readonly column: 'entityId' };
+                readonly entityType: { readonly column: 'entityType' };
+                readonly id: { readonly column: 'id' };
+                readonly workspaceId: { readonly column: 'workspaceId' };
+              };
+            };
+          };
           readonly Comment: {
             readonly fields: {
               readonly authorId: {
@@ -1312,6 +1518,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly activityLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ActivityLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['actorId'];
+                };
+              };
               readonly assignedTasks: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Task' };
                 readonly cardinality: '1:N';
@@ -1414,6 +1631,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly activityLogs: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ActivityLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['workspaceId'];
+                };
+              };
               readonly members: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1554,6 +1782,14 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'activity_logs';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
         {
           readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
           readonly ref: {

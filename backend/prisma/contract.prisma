@@ -21,6 +21,8 @@ model User {
   createdTasks    Task[]             @relation("TaskCreator")
   comments        Comment[]
 
+  activityLogs ActivityLog[] @relation("ActivityActor")
+
   @@map("users")
 }
 
@@ -34,6 +36,7 @@ model Workspace {
   owner    User              @relation("WorkspaceOwner", fields: [ownerId], references: [id])
   members  WorkspaceMember[]
   projects Project[]
+  activityLogs ActivityLog[]
 
   @@map("workspaces")
 }
@@ -107,4 +110,24 @@ model Comment {
 
   @@index([taskId])
   @@map("comments")
+}
+
+model ActivityLog {
+  id          Uuid     @id @onCreate(uuid())
+  action      String
+  entityType  String
+  entityId    Uuid
+  description String?
+  actorId     Uuid
+  workspaceId Uuid
+  createdAt   DateTime @default(now())
+
+  actor     User      @relation("ActivityActor", fields: [actorId], references: [id])
+  workspace Workspace @relation(fields: [workspaceId], references: [id])
+
+  @@index([workspaceId])
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("activity_logs")
 }

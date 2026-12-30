@@ -14,8 +14,8 @@ async function startServer() {
     console.log("Neon PostgreSQL Connected Successfully!");
 
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`TaskSphere API running on port ${PORT}`);
-      console.log(`Health: http://localhost:${PORT}/api/v1/health`);
+      console.log(`FlowLedger API running on port ${PORT}`);
+      // console.log(`Health: http://localhost:${PORT}/api/v1/health`);
     });
   } catch (error) {
     console.error("Server startup failed:", error);

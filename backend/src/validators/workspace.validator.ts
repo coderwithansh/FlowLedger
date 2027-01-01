@@ -23,3 +23,7 @@ export const addWorkspaceMemberSchema = z.object({
 export const updateWorkspaceMemberSchema = z.object({
   role: z.enum(["ADMIN", "MANAGER", "MEMBER"]),
 });
+
+export const assignWorkspaceMemberManagerSchema = z.object({
+  managerId: z.string().uuid().nullable(),
+});

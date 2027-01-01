@@ -1,4 +1,4 @@
-# TaskSphere --- Project Management SaaS
+# FlowLedger --- Project Management SaaS
 
 A modern, multi-tenant project management platform designed to help
 teams organize work, collaborate, track progress, and manage projects
@@ -37,7 +37,7 @@ from one workspace.
 
 ## Overview
 
-TaskSphere is planned as a multi-tenant SaaS application. Each
+FlowLedger is planned as a multi-tenant SaaS application. Each
 organization or workspace can manage its own members, projects, and
 tasks. Users should only be able to access data belonging to workspaces
 they are authorized to use.
@@ -260,7 +260,7 @@ feature is implemented; do not create empty files for every future
 feature at once.
 
 ``` text
-TaskSphere/
+FlowLedger/
 ├── frontend/
 │   ├── public/
 │   ├── src/
@@ -349,13 +349,13 @@ Install the following:
 
 ``` bash
 git clone <YOUR_REPOSITORY_URL>
-cd TaskSphere
+cd FlowLedger
 ```
 
 If the project already exists locally, go to its folder:
 
 ``` bash
-cd ~/work/TaskSphere
+cd ~/work/FlowLedger
 ```
 
 ### 2. Install frontend dependencies
@@ -378,7 +378,7 @@ Open: `http://localhost:3000`
 Open another terminal:
 
 ``` bash
-cd ~/work/TaskSphere/backend
+cd ~/work/FlowLedger/backend
 npm install
 ```
 
@@ -394,7 +394,7 @@ setup.
 ### 4. Build the backend
 
 ``` bash
-cd ~/work/TaskSphere/backend
+cd ~/work/FlowLedger/backend
 npm run build
 ```
 
@@ -904,7 +904,7 @@ npx prisma generate
 
 ## Project Information
 
--   **Project:** TaskSphere
+-   **Project:** FlowLedger
 -   **Type:** Full-stack Project Management SaaS
 -   **Frontend:** Next.js, React, TypeScript, Tailwind CSS
 -   **Backend:** Node.js, Express, TypeScript

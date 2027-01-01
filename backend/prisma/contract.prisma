@@ -22,6 +22,8 @@ model User {
   comments        Comment[]
 
   activityLogs ActivityLog[] @relation("ActivityActor")
+  notificationsReceived Notification[] @relation("NotificationRecipient")
+  notificationsSent     Notification[] @relation("NotificationActor")
 
   @@map("users")
 }
@@ -37,23 +39,33 @@ model Workspace {
   members  WorkspaceMember[]
   projects Project[]
   activityLogs ActivityLog[]
+  notifications Notification[]
 
   @@map("workspaces")
 }
+
 
 model WorkspaceMember {
   id          Uuid     @id @onCreate(uuid())
   userId      Uuid
   workspaceId Uuid
   role        String   @default("MEMBER")
+  managerId   Uuid?
   joinedAt    DateTime @default(now())
 
   user      User      @relation(fields: [userId], references: [id])
   workspace Workspace @relation(fields: [workspaceId], references: [id])
 
+  // Reporting relationship within workspace membership.
+  manager       WorkspaceMember?  @relation("MemberReporting", fields: [managerId], references: [id])
+  directReports WorkspaceMember[] @relation("MemberReporting")
+
   @@unique([userId, workspaceId])
+  @@index([managerId])
+  @@index([workspaceId, role])
   @@map("workspace_members")
 }
+
 
 model Project {
   id          Uuid     @id @onCreate(uuid())
@@ -130,4 +142,27 @@ model ActivityLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+model Notification {
+  id          Uuid      @id @onCreate(uuid())
+  recipientId Uuid
+  actorId     Uuid?
+  workspaceId Uuid?
+  title       String
+  message     String
+  type        String
+  entityType  String?
+  entityId    Uuid?
+  isRead      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  recipient User      @relation("NotificationRecipient", fields: [recipientId], references: [id])
+  actor     User?     @relation("NotificationActor", fields: [actorId], references: [id])
+  workspace Workspace? @relation(fields: [workspaceId], references: [id])
+
+  @@index([recipientId, isRead])
+  @@index([workspaceId])
+  @@index([createdAt])
+  @@map("notifications")
 }

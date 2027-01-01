@@ -1,6 +1,7 @@
 
 import { db } from "../prisma/db";
 import { logActivity } from "./activity.service";
+import { createNotification } from "./notification.service";
 
 export class CommentError extends Error {
   constructor(
@@ -50,6 +51,7 @@ async function getTaskAccess(
   return { task, project, membership };
 }
 
+
 // Create comment
 export async function createComment(
   userId: string,
@@ -58,10 +60,15 @@ export async function createComment(
     taskId: string;
   }
 ) {
-  const { project } = await getTaskAccess(
+  const { task, project } = await getTaskAccess(
     userId,
     data.taskId
   );
+
+  // Get previous commenters before creating the new comment
+  const previousComments = await db.orm.public.Comment
+    .where({ taskId: data.taskId })
+    .all();
 
   const comment = await db.orm.public.Comment.create({
     content: data.content,
@@ -77,6 +84,48 @@ export async function createComment(
     actorId: userId,
     workspaceId: project.workspaceId,
   });
+
+  // Collect notification recipients without duplicates
+  const recipientIds = new Set<string>();
+
+  if (task.assigneeId) {
+    recipientIds.add(task.assigneeId);
+  }
+
+  recipientIds.add(task.createdById);
+
+  for (const previousComment of previousComments) {
+    recipientIds.add(previousComment.authorId);
+  }
+
+  // Never notify the person who created the comment
+  recipientIds.delete(userId);
+
+  // Get the comment author's name
+  const actor = await db.orm.public.User
+    .where({ id: userId })
+    .first();
+
+  // Send notifications
+  try {
+    await Promise.all(
+      Array.from(recipientIds).map((recipientId) =>
+        createNotification({
+          recipientId,
+          actorId: userId,
+          workspaceId: project.workspaceId,
+          title: "New comment on task",
+          message: `${actor?.name ?? "A workspace member"} commented on "${task.title}".`,
+          type: "COMMENT_CREATED",
+          entityType: "TASK",
+          entityId: task.id,
+        })
+      )
+    );
+  } catch (error) {
+    // A notification failure should not undo the saved comment
+    console.error("Comment notification error:", error);
+  }
 
   return comment;
 }

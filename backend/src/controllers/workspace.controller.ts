@@ -4,6 +4,8 @@ import {
   createWorkspaceSchema,
   addWorkspaceMemberSchema,
   updateWorkspaceMemberSchema,
+  updateWorkspaceSchema,
+  assignWorkspaceMemberManagerSchema,
 } from "../validators/workspace.validator";
 
 import {
@@ -13,7 +15,11 @@ import {
   getWorkspaceMembers,
   addWorkspaceMember,
   updateWorkspaceMemberRole,
+  assignWorkspaceMemberManager,
   removeWorkspaceMember,
+  updateWorkspace,
+  deleteWorkspace,
+  getAvailableWorkspaceUsers,
   WorkspaceError,
 } from "../services/workspace.service";
 
@@ -252,6 +258,173 @@ export const removeMember: RequestHandler = async (req, res) => {
     }
 
     console.error("Remove workspace member error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+// UPDATE WORKSPACE
+export const update: RequestHandler = async (req, res) => {
+  try {
+    const validation = updateWorkspaceSchema.safeParse(req.body);
+
+    if (
+      !validation.success ||
+      !validation.data.name
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "A valid workspace name is required.",
+        errors: validation.success
+          ? undefined
+          : validation.error.flatten(),
+      });
+      return;
+    }
+
+    const workspace = await updateWorkspace(
+      req.user!.id,
+      String(req.params.id),
+      { name: validation.data.name }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Workspace updated successfully.",
+      data: { workspace },
+    });
+  } catch (error) {
+    if (error instanceof WorkspaceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("Update workspace error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+
+// DELETE WORKSPACE
+export const remove: RequestHandler = async (req, res) => {
+  try {
+    const result = await deleteWorkspace(
+      req.user!.id,
+      String(req.params.id)
+    );
+
+    res.status(200).json({
+      success: true,
+      message: result.message,
+      data: { id: result.id },
+    });
+  } catch (error) {
+    if (error instanceof WorkspaceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("Delete workspace error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+
+// GET REGISTERED USERS AVAILABLE TO ADD
+export const getAvailableUsers: RequestHandler = async (
+  req,
+  res
+) => {
+  try {
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search
+        : "";
+
+    const users = await getAvailableWorkspaceUsers(
+      req.user!.id,
+      String(req.params.id),
+      search
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Available registered users fetched successfully.",
+      data: { users },
+    });
+  } catch (error) {
+    if (error instanceof WorkspaceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("Get available users error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};
+// ASSIGN OR CHANGE A MEMBER'S MANAGER
+export const assignMemberManager: RequestHandler = async (
+  req,
+  res
+) => {
+  try {
+    const validation =
+      assignWorkspaceMemberManagerSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: "Validation failed.",
+        errors: validation.error.flatten(),
+      });
+      return;
+    }
+
+    const member = await assignWorkspaceMemberManager(
+      req.user!.id,
+      String(req.params.id),
+      String(req.params.memberId),
+      validation.data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: validation.data.managerId
+        ? "Member manager assigned successfully."
+        : "Member manager removed successfully.",
+      data: { member },
+    });
+  } catch (error) {
+    if (error instanceof WorkspaceError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("Assign member manager error:", error);
 
     res.status(500).json({
       success: false,

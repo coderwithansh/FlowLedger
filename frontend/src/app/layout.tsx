@@ -1,14 +1,16 @@
-
 import type { Metadata } from "next";
 import "./globals.css";
 
+import { AuthProvider } from "@/context/AuthContext";
+import QueryProvider from "@/providers/QueryProvider";
+
 export const metadata: Metadata = {
   title: {
-    default: "TaskSphere | Project Management",
-    template: "%s | TaskSphere",
+    default: "FlowLedger | Project Management",
+    template: "%s | FlowLedger",
   },
   description:
-    "TaskSphere is a modern project management platform for teams to manage projects, tasks, and collaboration.",
+    "FlowLedger is a modern project management platform for teams to manage projects, tasks, and collaboration.",
 };
 
 export default function RootLayout({
@@ -19,7 +21,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-50 antialiased">
-        {children}
+        <QueryProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

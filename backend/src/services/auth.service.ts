@@ -1,6 +1,8 @@
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { db } from "../prisma/db";
+import { createNotification } from "./notification.service";
 
 export class AuthError extends Error {
   constructor(
@@ -49,10 +51,10 @@ export async function registerUser(data: {
   email: string;
   password: string;
 }) {
-    // console.log("ORM collections:", Object.keys(db.orm));
+  const normalizedEmail = data.email.trim().toLowerCase();
 
   const existingUser = await db.orm.public.User.first({
-    email: data.email,
+    email: normalizedEmail,
   });
 
   if (existingUser) {
@@ -62,10 +64,53 @@ export async function registerUser(data: {
   const hashedPassword = await bcrypt.hash(data.password, 12);
 
   const user = await db.orm.public.User.create({
-    name: data.name,
-    email: data.email,
+    name: data.name.trim(),
+    email: normalizedEmail,
     password: hashedPassword,
   });
+
+  // Notify all workspace Owners and Admins about the new registration.
+  // Notification failures must not prevent successful registration.
+  try {
+    const memberships = await db.orm.public.WorkspaceMember.all();
+
+    const administrators = memberships.filter(
+      (membership) =>
+        membership.role === "OWNER" ||
+        membership.role === "ADMIN"
+    );
+
+    for (const membership of administrators) {
+      try {
+        const workspace = await db.orm.public.Workspace
+          .where({ id: membership.workspaceId })
+          .first();
+
+        if (!workspace) continue;
+
+        await createNotification({
+          recipientId: membership.userId,
+          actorId: user.id,
+          workspaceId: membership.workspaceId,
+          title: "New user registered",
+          message: `${user.name} (${user.email}) has registered a new FlowLedger account.`,
+          type: "USER_REGISTERED",
+          entityType: "USER",
+          entityId: user.id,
+        });
+      } catch (error) {
+        console.error(
+          "Registration notification error:",
+          error
+        );
+      }
+    }
+  } catch (error) {
+    console.error(
+      "Failed to retrieve workspace administrators:",
+      error
+    );
+  }
 
   return {
     user: safeUser(user),
@@ -78,7 +123,7 @@ export async function loginUser(data: {
   password: string;
 }) {
   const user = await db.orm.public.User.first({
-    email: data.email,
+    email: data.email.trim().toLowerCase(),
   });
 
   if (!user || !user.password) {
@@ -108,6 +153,82 @@ export async function getUserById(userId: string) {
   if (!user) {
     throw new AuthError("User not found.", 404);
   }
-
   return safeUser(user);
+}
+
+
+export async function updateUserProfile(
+  userId: string,
+  data: {
+    name?: string;
+    avatar?: string | null;
+  }
+) {
+  const existingUser = await db.orm.public.User.first({
+    id: userId,
+  });
+
+  if (!existingUser) {
+    throw new AuthError("User not found.", 404);
+  }
+
+  const updatedUser = await db.orm.public.User
+    .where({ id: userId })
+    .updateFirst({
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.avatar !== undefined && { avatar: data.avatar }),
+    });
+
+  if (!updatedUser) {
+    throw new AuthError("Unable to update profile.", 500);
+  }
+
+  return safeUser(updatedUser);
+}
+
+export async function changeUserPassword(
+  userId: string,
+  data: {
+    currentPassword: string;
+    newPassword: string;
+  }
+) {
+  const user = await db.orm.public.User.first({
+    id: userId,
+  });
+
+  if (!user) {
+    throw new AuthError("User not found.", 404);
+  }
+
+  if (!user.password) {
+    throw new AuthError(
+      "Password change is unavailable for this account.",
+      400
+    );
+  }
+
+  const isCurrentPasswordValid = await bcrypt.compare(
+    data.currentPassword,
+    user.password
+  );
+
+  if (!isCurrentPasswordValid) {
+    throw new AuthError("Current password is incorrect.", 400);
+  }
+
+  const hashedPassword = await bcrypt.hash(
+    data.newPassword,
+    12
+  );
+
+  await db.orm.public.User
+    .where({ id: userId })
+    .updateFirst({
+      password: hashedPassword,
+    });
+
+  return {
+    message: "Password changed successfully.",
+  };
 }

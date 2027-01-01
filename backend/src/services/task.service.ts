@@ -1,6 +1,7 @@
 
 import { db } from "../prisma/db";
 import { logActivity } from "./activity.service";
+import { createNotification } from "./notification.service";
 
 export class TaskError extends Error {
     constructor(
@@ -234,6 +235,105 @@ export async function updateTask(
     return updatedTask;
 }
 
+// // Assign task
+// export async function assignTask(
+//     userId: string,
+//     taskId: string,
+//     assigneeId: string | null
+// ) {
+//     const { task, membership } = await getTaskById(
+//         userId,
+//         taskId
+//     );
+
+//     if (!["OWNER", "ADMIN", "MANAGER"].includes(membership.role)) {
+//         throw new TaskError(
+//             "Only workspace managers can assign tasks.",
+//             403
+//         );
+//     }
+
+//     const project = await db.orm.public.Project
+//         .where({ id: task.projectId })
+//         .first();
+
+//     if (!project) {
+//         throw new TaskError("Project not found.", 404);
+//     }
+
+//     await validateAssignee(
+//         assigneeId,
+//         project.workspaceId
+//     );
+
+//     const updatedTask = await db.orm.public.Task
+//         .where({ id: taskId })
+//         .updateFirst({ assigneeId });
+
+//     if (!updatedTask) {
+//         throw new TaskError("Task not found.", 404);
+//     }
+
+//     await logActivity({
+//         action: assigneeId
+//             ? "TASK_ASSIGNED"
+//             : "TASK_UNASSIGNED",
+//         entityType: "TASK",
+//         entityId: taskId,
+//         description: assigneeId
+//             ? `Assigned task "${task.title}" to a workspace member`
+//             : `Unassigned task "${task.title}"`,
+//         actorId: userId,
+//         workspaceId: project.workspaceId,
+//     });
+
+//     return updatedTask;
+// }
+
+// Delete task
+export async function deleteTask(
+    userId: string,
+    taskId: string
+) {
+    const { task, membership } = await getTaskById(
+        userId,
+        taskId
+    );
+
+    if (!["OWNER", "ADMIN", "MANAGER"].includes(membership.role)) {
+        throw new TaskError(
+            "Only workspace managers can delete tasks.",
+            403
+        );
+    }
+
+    const project = await db.orm.public.Project
+        .where({ id: task.projectId })
+        .first();
+
+    if (!project) {
+        throw new TaskError("Project not found.", 404);
+    }
+
+    await db.orm.public.Task
+        .where({ id: taskId })
+        .deleteFirst();
+
+    await logActivity({
+        action: "TASK_DELETED",
+        entityType: "TASK",
+        entityId: taskId,
+        description: `Deleted task "${task.title}"`,
+        actorId: userId,
+        workspaceId: project.workspaceId,
+    });
+
+    return {
+        id: task.id,
+        message: "Task deleted successfully.",
+    };
+}
+
 // Assign task
 export async function assignTask(
     userId: string,
@@ -286,49 +386,24 @@ export async function assignTask(
         workspaceId: project.workspaceId,
     });
 
+    // Notify the newly assigned user
+    if (assigneeId && assigneeId !== task.assigneeId) {
+        const actor = await db.orm.public.User
+            .where({ id: userId })
+            .first();
+
+        await createNotification({
+            recipientId: assigneeId,
+            actorId: userId,
+            workspaceId: project.workspaceId,
+            title: "New task assigned",
+            message: `${actor?.name ?? "A workspace member"} assigned you the task "${task.title}".`,
+            type: "TASK_ASSIGNED",
+            entityType: "TASK",
+            entityId: taskId,
+        });
+    }
+
     return updatedTask;
 }
 
-// Delete task
-export async function deleteTask(
-    userId: string,
-    taskId: string
-) {
-    const { task, membership } = await getTaskById(
-        userId,
-        taskId
-    );
-
-    if (!["OWNER", "ADMIN", "MANAGER"].includes(membership.role)) {
-        throw new TaskError(
-            "Only workspace managers can delete tasks.",
-            403
-        );
-    }
-
-    const project = await db.orm.public.Project
-        .where({ id: task.projectId })
-        .first();
-
-    if (!project) {
-        throw new TaskError("Project not found.", 404);
-    }
-
-    await db.orm.public.Task
-        .where({ id: taskId })
-        .deleteFirst();
-
-    await logActivity({
-        action: "TASK_DELETED",
-        entityType: "TASK",
-        entityId: taskId,
-        description: `Deleted task "${task.title}"`,
-        actorId: userId,
-        workspaceId: project.workspaceId,
-    });
-
-    return {
-        id: task.id,
-        message: "Task deleted successfully.",
-    };
-}

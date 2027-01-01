@@ -7,6 +7,7 @@ import projectRoutes from "./routes/project.routes";
 import taskRoutes from "./routes/task.routes";
 import commentRoutes from "./routes/comment.routes";
 import activityRoutes from "./routes/activity.routes";
+import notificationRoutes from "./routes/notification.routes";
 
 const app = express();
 
@@ -42,5 +43,6 @@ app.use("/api/v1/projects", projectRoutes);
 app.use("/api/v1/tasks", taskRoutes);
 app.use("/api/v1/comments", commentRoutes);
 app.use("/api/v1/activities", activityRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 export default app;

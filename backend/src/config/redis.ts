@@ -28,13 +28,13 @@ export function getRateLimiters() {
   limiters = {
     register: new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(5, "15 m"),
+      limiter: Ratelimit.slidingWindow(5, "2 m"),
       prefix: "flowledger:ratelimit:register",
     }),
 
     login: new Ratelimit({
       redis,
-      limiter: Ratelimit.slidingWindow(5, "15 m"),
+      limiter: Ratelimit.slidingWindow(5, "2 m"),
       prefix: "flowledger:ratelimit:login",
     }),
 
